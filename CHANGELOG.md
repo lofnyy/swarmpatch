@@ -2,7 +2,7 @@
 
 ## 0.3.1 (27 December 2026)
 
-You can now install SwarmPatch with a single command. The updater itself and the network protocol haven't changed; programs with 0.3.0 and 0.3.1 share updates with each other.
+You can now install SwarmPatch with a single command. The network protocol hasn't changed; programs with 0.3.0 and 0.3.1 share updates with each other.
 
 ### Added
 
@@ -14,6 +14,7 @@ You can now install SwarmPatch with a single command. The updater itself and the
 
 ### Fixed
 
+- **On macOS, Python programs in a virtual environment reopen correctly after an update.** They came back outside of the environment and couldn't find their packages.
 - **A library that can't be loaded no longer brings down Python and Node.js programs,** for example on a processor that isn't supported. Updates are off then, and the `error` field of `status` tells you why.
 
 ## 0.3.0 (26 December 2026)

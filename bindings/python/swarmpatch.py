@@ -57,7 +57,8 @@ def start(app, server, public_key, folder=None):
     _lib = _lib or _load()
     if _lib is None:
         return False
-    if not getattr(sys, "frozen", False):
+    # In a virtual environment, the running executable isn't the one that was opened.
+    if not getattr(sys, "frozen", False) and (sys.platform == "win32" or sys.prefix != sys.base_prefix):
         command = subprocess.list2cmdline([sys.executable, *sys.orig_argv[1:]])
         _lib.swarmpatch_set_restart_command(os.fsencode(sys.executable), command.encode())
     folder = os.fsencode(os.path.abspath(folder or _program_dir()))

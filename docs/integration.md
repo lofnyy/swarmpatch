@@ -43,8 +43,8 @@ If your program is in another language, use the returned text as a signal and sh
 pip install swarmpatch
 ```
 
-Python 3.10 or later is required. The package also installs `swarmpatch-cli`, the tool that you publish with. Without pip, put
-`python/swarmpatch.py` and the library next to your program.
+Python 3.10 or later is required. The package also installs `swarmpatch-cli`, the tool that you publish with. If your users run your
+`.py` files directly, or if you don't use pip, put `python/swarmpatch.py` and the library next to your program instead.
 
 ```python
 import swarmpatch
@@ -223,8 +223,8 @@ fn main() {
 ## Other languages
 
 Any language that can call C functions (Go, Java, Delphi, Lua and so on) can use the library directly; the functions are declared in
-[`swarmpatch.h`](../bindings/c/swarmpatch.h). If your program runs through an interpreter on Windows, use
-`swarmpatch_set_restart_command` to set the command that reopens it; the Python file does this for you. If you write a binding, please
+[`swarmpatch.h`](../bindings/c/swarmpatch.h). If your program runs through an interpreter and doesn't reopen after an update, set the
+command that reopens it with `swarmpatch_set_restart_command`; the Python file does this for you. If you write a binding, please
 [contribute](../CONTRIBUTING.md) it.
 
 ## Functions

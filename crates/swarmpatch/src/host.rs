@@ -246,11 +246,17 @@ mod os {
 #[cfg(unix)]
 mod os {
     use super::*;
+    use crate::sync::Mutex;
     use std::{ffi::OsString, os::unix::process::CommandExt, process::Command};
+
+    static INTERPRETER: Mutex<Option<PathBuf>> = Mutex::new(None);
 
     pub fn pin() {}
     pub fn help_if_asked() {}
-    pub fn set_command(_: PathBuf, _: String) {}
+
+    /// What the user opened, if that isn't the running executable: on macOS, the Python of a virtual environment
+    /// hands over to another one, which wouldn't find the environment again.
+    pub fn set_command(program: PathBuf, _: String) { *INTERPRETER.lock() = Some(program) }
 
     fn args() -> Vec<OsString> {
         // When we are loaded as a library, std's `args_os` is not filled in on every Linux.
@@ -264,9 +270,9 @@ mod os {
 
     /// Starts the program afresh in place of this process; returns only on failure.
     fn replace(exe: PathBuf) {
-        let a = args();
-        let mut c = Command::new(exe);
-        if let Some(name) = a.first() { c.arg0(name); }
+        let (interpreter, a) = (INTERPRETER.lock().clone(), args());
+        let mut c = Command::new(interpreter.as_ref().unwrap_or(&exe));
+        if let (None, Some(name)) = (&interpreter, a.first()) { c.arg0(name); }
         for (k, _) in std::env::vars_os().filter(|v| stale(&v.0)) { c.env_remove(k); }
         let _ = c.args(a.iter().skip(1)).env(SKIP, "1").env(FRESH.0, FRESH.1).exec();
     }

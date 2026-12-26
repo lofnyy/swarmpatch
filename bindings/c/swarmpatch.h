@@ -49,8 +49,8 @@ int swarmpatch_restart(void);
 /* Call this when the program closes. */
 void swarmpatch_stop(void);
 
-/* Only for programs that run through an interpreter (such as Python in a virtual environment), on
- * Windows: the executable and the full command line that reopen the program. */
+/* Only for programs that run through an interpreter (such as Python in a virtual environment): the
+ * executable and, on Windows, the full command line that reopen the program. Call it before start. */
 void swarmpatch_set_restart_command(const char *program, const char *command);
 
 /* A returned text is valid until the same thread calls swarmpatch_status or swarmpatch_notice again. */
