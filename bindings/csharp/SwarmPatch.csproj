@@ -14,12 +14,13 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/lofnyy/swarmpatch</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageReleaseNotes>https://github.com/lofnyy/swarmpatch/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <RepositoryUrl>https://github.com/lofnyy/swarmpatch</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="README.md;$(Files)/LICENSES.txt" Pack="true" PackagePath="/" />
+    <None Include="README.md;icon.png;$(Files)/LICENSES.txt" Pack="true" PackagePath="/" />
     <None Include="SwarmPatch.targets" Pack="true" PackagePath="build/net45" />
     <None Include="$(Files)/windows-x64/*.dll" Pack="true" PackagePath="runtimes/win-x64/native" />
     <None Include="$(Files)/linux-x64/*.so" Pack="true" PackagePath="runtimes/linux-x64/native" />
