@@ -4,8 +4,9 @@
 
 The steps are the same in every language; the [function table](#functions) lists the function names.
 
-1. **Put the library next to your program:** `swarmpatch.dll` on Windows, `libswarmpatch.so` on Linux, `libswarmpatch.dylib` on macOS.
-   All three are in `swarmpatch-<version>.zip` on the [Releases](https://github.com/lofnyy/swarmpatch/releases/latest) page.
+1. **Install the package for your language.** Without a package manager, put the library next to your program: `swarmpatch.dll` on
+   Windows, `libswarmpatch.so` on Linux, `libswarmpatch.dylib` on macOS. All three are in `swarmpatch-<version>.zip` on the
+   [Releases](https://github.com/lofnyy/swarmpatch/releases/latest) page.
 2. **Call `start` first,** before your program opens any of its own files. If a new version is waiting to be installed, SwarmPatch
    installs it and reopens the program.
 3. **Tell the user about sharing** when `notice` returns a text; see [Sharing notice](#sharing-notice). Until your program has fetched
@@ -38,7 +39,12 @@ If your program is in another language, use the returned text as a signal and sh
 
 ## Python
 
-Put `python/swarmpatch.py` and the library next to your program. Python 3.10 or later is required.
+```
+pip install swarmpatch
+```
+
+Python 3.10 or later is required. The package also installs `swarmpatch-cli`, the tool that you publish with. Without pip, put
+`python/swarmpatch.py` and the library next to your program.
 
 ```python
 import swarmpatch
@@ -58,20 +64,20 @@ def update_now():                       # connect this to a button
 and also what you publish.
 
 ```
-pyinstaller --onefile --noconsole --add-binary "swarmpatch.dll;." program.py
+pyinstaller --onefile --noconsole program.py
 ```
 
-On Linux and macOS, use a colon instead of the semicolon: `"libswarmpatch.so:."` or `"libswarmpatch.dylib:."`. On macOS, PyInstaller
-also creates an `.app` folder next to the single file; distribute the single file.
+PyInstaller packs the library by itself if you installed SwarmPatch with pip. Otherwise, add `--add-binary "swarmpatch.dll;."`; on
+Linux and macOS, that is `--add-binary "libswarmpatch.so:."` or `--add-binary "libswarmpatch.dylib:."`. On macOS, PyInstaller also
+creates an `.app` folder next to the single file; distribute the single file.
 
 ## C#
 
-Add `csharp/SwarmPatch.cs` to your project and put `swarmpatch.dll` in the project folder. Add this to your `.csproj` so that the
-library is copied to the output folder:
-
-```xml
-<ItemGroup><None Include="swarmpatch.dll" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 ```
+dotnet add package SwarmPatch
+```
+
+In Visual Studio, search for `SwarmPatch` under *Manage NuGet Packages*. The package copies the library to the output folder.
 
 The first line of `Main`:
 
@@ -97,6 +103,12 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 
 SwarmPatch works with .NET 5 and later and with .NET Framework 4.5 and later. The library is 64-bit; in .NET Framework projects, set
 the platform target to `x64`.
+
+Without NuGet, add `csharp/SwarmPatch.cs` to your project, put `swarmpatch.dll` in the project folder and add this to your `.csproj`:
+
+```xml
+<ItemGroup><None Include="swarmpatch.dll" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+```
 
 ## Unity
 
@@ -132,10 +144,14 @@ console platforms are not supported.
 
 ## Node.js and Electron
 
-Add `node/swarmpatch.js` and the library to your program. You don't need an npm package or a build step.
+```
+npm install swarmpatch
+```
+
+There is no build step. Without npm, add `node/swarmpatch.js` and the library to your program and use `require('./swarmpatch')`.
 
 ```js
-const swarmpatch = require('./swarmpatch');
+const swarmpatch = require('swarmpatch');
 
 swarmpatch.start('my-app', 'https://updates.example.com', 'PUBLIC_KEY');
 const text = swarmpatch.notice();
@@ -145,9 +161,15 @@ if (text) show(text);
 if (swarmpatch.ready() && swarmpatch.restart()) app.quit();
 ```
 
-In Electron, call SwarmPatch from the main process. The library can't be loaded from inside an `.asar` archive, so add
-`"extraResources": ["swarmpatch.dll"]` to your electron-builder configuration. Updates are off while you develop with `electron .`.
-Electron hasn't been tested yet.
+Publish the folder that you give to your users, including `node_modules`. If you bundle your program into a single file, copy the
+library from `node_modules/swarmpatch` next to it.
+
+In Electron, call SwarmPatch from the main process. Updates are off while you develop with `electron .`. The library can't be loaded
+from inside an `.asar` archive:
+
+- **electron-builder** keeps the library of the npm package out of the archive by itself. Without the npm package, add
+  `"extraResources": ["swarmpatch.dll"]` to its configuration.
+- **Electron Forge and Electron Packager** need the option `asar: { unpack: '*.{dll,so,dylib}' }`.
 
 ## C and C++
 
@@ -184,7 +206,7 @@ You don't need a separate file; the updater is compiled into your program.
 
 ```toml
 [dependencies]
-swarmpatch = { git = "https://github.com/lofnyy/swarmpatch", tag = "v0.3.0" }
+swarmpatch = { git = "https://github.com/lofnyy/swarmpatch", tag = "v0.3.1" }
 ```
 
 ```rust

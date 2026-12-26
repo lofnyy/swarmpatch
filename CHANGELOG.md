@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.1 (27 December 2026)
+
+You can now install SwarmPatch with a single command. The updater itself and the network protocol haven't changed; programs with 0.3.0 and 0.3.1 share updates with each other.
+
+### Added
+
+- **Packages** for Python (`pip install swarmpatch`), Node.js (`npm install swarmpatch`), C# (`dotnet add package SwarmPatch`) and Unity (`openupm add com.lofnyy.swarmpatch`). They contain the same libraries as the zip file.
+- **PyInstaller packs the library by itself** if you installed SwarmPatch with pip; you no longer need `--add-binary`.
+- **The Python package installs `swarmpatch-cli`** as well.
+- **Type definitions** for TypeScript, in the npm package.
+- **Electron has been tested** on Windows, with programs packed into an `.asar` archive.
+
+### Fixed
+
+- **A library that can't be loaded no longer brings down Python and Node.js programs,** for example on a processor that isn't supported. Updates are off then, and the `error` field of `status` tells you why.
+
 ## 0.3.0 (26 December 2026)
 
 Dalga is now called **SwarmPatch**, and everything is in English: function names, commands, messages and the source code. This version also fixes a fault that often kept users from connecting to each other.

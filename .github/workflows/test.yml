@@ -56,26 +56,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: "dist-${{ runner.os }}", path: dist }
 
-  # The macOS files contain code for both processor types: tested above on Intel, and here on Apple silicon. GitHub has
-  # few of these machines and the wait can be long, so this runs only when the workflow is started by hand, as for a release.
-  apple:
-    if: github.event_name == 'workflow_dispatch'
-    needs: programs
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with: { python-version: "3.13" }
-      - uses: actions/download-artifact@v8
-        with: { name: dist-macOS, path: dist }
-      - run: |
-          chmod +x dist/swarmpatch-cli
-          pip install --quiet pyinstaller
-          bash e2e/programs.sh dist
-      - run: cargo test --workspace --locked -- --nocapture
-
-  # The files for the Releases page; every push checks that they can be built. tools/release.sh publishes them.
+  # The files for the Releases page and the packages for PyPI, npm and NuGet. tools/release.sh publishes the files,
+  # publish.yml the packages.
   package:
     needs: programs
     runs-on: ubuntu-latest
@@ -85,12 +67,54 @@ jobs:
         with: { pattern: "dist-*" }
       - run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
-          bash tools/package.sh "$version" . files notes.md
+          bash tools/package.sh "$version" . files notes.md packages
           echo "$version" > version.txt; cat notes.md
       - uses: actions/upload-artifact@v7
         with:
           name: release
           path: |
             files
+            packages
             notes.md
             version.txt
+
+  # Installs the packages the way a developer does and updates the same programs again.
+  packages:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v8
+        with: { name: "dist-${{ runner.os }}", path: dist }
+      - uses: actions/download-artifact@v8
+        with: { name: release }
+      - run: bash e2e/programs.sh dist packages
+
+  # The macOS files contain code for both processor types: tested above on Intel, and here on Apple silicon. GitHub has
+  # few of these machines and the wait can be long, so this runs only when the workflow is started by hand, as for a release.
+  apple:
+    if: github.event_name == 'workflow_dispatch'
+    needs: package
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v8
+        with: { name: dist-macOS, path: dist }
+      - uses: actions/download-artifact@v8
+        with: { name: release }
+      - run: |
+          chmod +x dist/swarmpatch-cli
+          bash e2e/programs.sh dist packages
+          pip install --quiet pyinstaller
+          bash e2e/programs.sh dist
+      - run: cargo test --workspace --locked -- --nocapture

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Prepares the files and the notes for the Releases page: package.sh <version> <source> <output folder> <notes file>
+# Prepares the files and the notes for the Releases page and the packages for PyPI, npm and NuGet:
+#   package.sh <version> <source> <output folder> <notes file> <package folder>
 # The source holds the output of build.sh from the three systems: dist-Windows, dist-Linux, dist-macOS
 set -euo pipefail
-notes=$PWD/$4; version=$1; src=$(cd "$2" && pwd); mkdir -p "$3"; out=$(cd "$3" && pwd); root=$(cd "$(dirname "$0")/.." && pwd)
+notes=$PWD/$4; version=$1; src=$(cd "$2" && pwd); root=$(cd "$(dirname "$0")/.." && pwd)
+mkdir -p "$3" "$5"; out=$(cd "$3" && pwd); packages=$(cd "$5" && pwd)
 for f in Cargo.toml bindings/unity/package.json; do
   grep -q "version\"\?\( =\|:\) \"$version\"" "$root/$f" || { echo "ERROR: the version in $f is not $version"; exit 1; }
 done
@@ -12,7 +14,10 @@ cp "$src"/dist-Windows/{swarmpatch.dll,swarmpatch.dll.lib,swarmpatch-cli.exe} "$
 cp "$src"/dist-Linux/{libswarmpatch.so,swarmpatch-cli} "$p/linux-x64/"
 cp "$src"/dist-macOS/{libswarmpatch.dylib,swarmpatch-cli} "$p/macos/"
 chmod +x "$p"/{linux-x64,macos}/swarmpatch-cli
-cp -r "$root"/bindings/{python,csharp,node,c} "$root/LICENSE" "$p/"
+for f in python/swarmpatch.py csharp/SwarmPatch.cs node/swarmpatch.js c/swarmpatch.h; do
+  mkdir "$p/${f%/*}"; cp "$root/bindings/$f" "$p/$f"
+done
+cp "$root/LICENSE" "$p/"
 python3 "$root/tools/licenses.py" > "$p/LICENSES.txt"
 cat > "$p/README.txt" <<M
 SwarmPatch $version
@@ -36,6 +41,13 @@ M
 cp "$p"/{windows-x64/swarmpatch.dll,linux-x64/libswarmpatch.so,macos/libswarmpatch.dylib,LICENSES.txt} "$tmp/unity/"
 bash "$root/bindings/unity/package.sh" "$tmp/unity" "$out/swarmpatch-unity-$version.tgz"
 (cd "$out" && sha256sum swarmpatch-* > SHA256SUMS.txt && cat SHA256SUMS.txt && ls -l)
+
+# The packages contain the same libraries.
+python3 "$root/bindings/python/package.py" "$version" "$p" "$packages"
+mkdir "$tmp/npm"; cp "$root"/bindings/node/* "$root/LICENSE" "$p"/{LICENSES.txt,windows-x64/swarmpatch.dll,linux-x64/libswarmpatch.so,macos/libswarmpatch.dylib} "$tmp/npm/"
+(cd "$tmp/npm" && npm version "$version" --no-git-tag-version > /dev/null && npm pack --silent --pack-destination "$packages")
+dotnet pack "$root/bindings/csharp" -c Release --artifacts-path "$tmp/dotnet" -o "$packages" -p:Version="$version" -p:Files="$p" --nologo -v q
+ls -l "$packages"
 
 # The release notes: this version's section of CHANGELOG.md and a description of the files.
 awk -v s="## $version" 'index($0, "## ") == 1 { on = index($0, s) == 1; next } on' "$root/CHANGELOG.md" > "$notes"

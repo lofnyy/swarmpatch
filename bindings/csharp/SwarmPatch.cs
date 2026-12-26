@@ -1,8 +1,8 @@
 // SwarmPatch: an updater that you embed in your program.
 //
-// Add this file to your project and put swarmpatch.dll (Linux: libswarmpatch.so, macOS:
-// libswarmpatch.dylib) next to your program. For .NET Framework 4.5+, .NET 5+, Mono and Unity
-// (including IL2CPP).
+// Install it with `dotnet add package SwarmPatch`, or add this file to your project and put
+// swarmpatch.dll (Linux: libswarmpatch.so, macOS: libswarmpatch.dylib) next to your program. For
+// .NET Framework 4.5+, .NET 5+, Mono and Unity (including IL2CPP).
 //
 //     SwarmPatch.Start("my-app", "https://updates.example.com", "PUBLIC_KEY");
 //     string text = SwarmPatch.Notice();            // returned once; show it to the user
@@ -14,6 +14,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
+/// <summary>An updater that you embed in your program: users pass new versions on to each other.</summary>
 public static class SwarmPatch
 {
     const string L = "swarmpatch";
@@ -29,6 +30,7 @@ public static class SwarmPatch
     [DllImport(L, CallingConvention = C)] static extern void swarmpatch_stop();
 
     static bool loaded, registered;
+    static string why = "Start hasn't been called";
 
     static byte[] Utf8(string s) { return s == null ? null : Encoding.UTF8.GetBytes(s + "\0"); }
 
@@ -59,8 +61,9 @@ public static class SwarmPatch
             }
             return started;
         }
-        catch (DllNotFoundException) { return false; }
-        catch (BadImageFormatException) { return false; } // a 32-bit program can't load the 64-bit library
+        catch (DllNotFoundException) { why = "couldn't load the swarmpatch library"; }
+        catch (BadImageFormatException) { why = "a 32-bit program can't use the 64-bit swarmpatch library"; }
+        return false;
     }
 
     /// <summary>The sharing notice, which you have to show to the user; returned once per installation, then null.</summary>
@@ -72,8 +75,10 @@ public static class SwarmPatch
     /// <summary>KiB/s; 0 means no limit.</summary>
     public static void SetUploadLimit(int kib) { if (loaded) swarmpatch_set_upload_limit(kib); }
 
-    public static string StatusJson() { return loaded ? Text(swarmpatch_status()) : "{\"state\":\"off\",\"error\":\"couldn't load the swarmpatch library\"}"; }
+    /// <summary>The state, progress and errors as JSON; the integration guide lists the fields.</summary>
+    public static string StatusJson() { return loaded ? Text(swarmpatch_status()) : "{\"state\":\"off\",\"error\":\"" + why + "\"}"; }
 
+    /// <summary>True if a new version has been downloaded and verified and is waiting to be installed.</summary>
     public static bool Ready { get { return loaded && swarmpatch_ready() != 0; } }
 
     /// <summary>If this returns true, close the program; it is updated and reopened.</summary>

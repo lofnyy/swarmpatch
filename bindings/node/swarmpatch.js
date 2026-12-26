@@ -1,31 +1,38 @@
 // SwarmPatch: an updater that you embed in your program (Node.js and Electron's main process).
 //
-// Add this file and swarmpatch.dll (Linux: libswarmpatch.so, macOS: libswarmpatch.dylib) to your
-// program. You don't need an npm package or a build step.
+// Install it with `npm install swarmpatch`, or add this file and swarmpatch.dll (Linux:
+// libswarmpatch.so, macOS: libswarmpatch.dylib) to your program. There is no build step.
 //
-//     const swarmpatch = require('./swarmpatch');
+//     const swarmpatch = require('swarmpatch');   // without npm: require('./swarmpatch')
 //     swarmpatch.start('my-app', 'https://updates.example.com', 'PUBLIC_KEY');
 //     const text = swarmpatch.notice();     // returned once; show it to the user
 //     swarmpatch.setSharing(false);         // the sharing switch in your settings
 //     swarmpatch.status();                  // { state: 'downloading', downloaded, total, ... }
 //     if (swarmpatch.ready() && swarmpatch.restart()) app.quit();   // is updated and reopened
 //
-// Electron: the library can't be loaded from inside an .asar archive. With electron-builder, add
-// "extraResources": ["swarmpatch.dll"].
+// Electron: the library can't be loaded from inside an .asar archive. electron-builder keeps it out by itself
+// if you use npm (otherwise: "extraResources": ["swarmpatch.dll"]); Electron Forge needs
+// asar: { unpack: '*.{dll,so,dylib}' }.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
 const NAME = { win32: 'swarmpatch.dll', darwin: 'libswarmpatch.dylib' }[process.platform] || 'libswarmpatch.so';
 let call = null;
+let why = "start hasn't been called";
 
 function load() {
+  why = NAME + ' not found';
   for (const dir of [process.resourcesPath, __dirname, path.dirname(process.execPath)]) {
-    const file = dir && path.join(dir, NAME);
-    if (!file || /\.asar[\\/]/.test(file) || !fs.existsSync(file)) continue;
+    const file = dir && path.join(dir, NAME).replace(/\.asar(?=[\\/])/, '.asar.unpacked');
+    if (!file || !fs.existsSync(file)) continue;
     const m = { exports: {} };
-    process.dlopen(m, file);
-    return m.exports;
+    try {
+      process.dlopen(m, file);
+      return m.exports;
+    } catch (e) {
+      why = e.message; // another type of processor, or a system that is too old
+    }
   }
   return null;
 }
@@ -42,7 +49,7 @@ exports.start = (app, server, publicKey, dir) => {
   return true;
 };
 
-exports.status = () => (call ? JSON.parse(call('status')) : { state: 'off', error: NAME + ' not found', downloaded: 0, total: 0 });
+exports.status = () => (call ? JSON.parse(call('status')) : { state: 'off', error: why, downloaded: 0, total: 0 });
 
 /** The sharing notice, which you have to show to the user; returned once per installation, then null. */
 exports.notice = () => (call && call('notice')) || null;

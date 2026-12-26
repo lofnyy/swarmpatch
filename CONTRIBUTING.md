@@ -17,6 +17,7 @@ You need [Rust](https://rustup.rs). On Windows, run the scripts in Git Bash.
 | `cargo test --workspace` | Runs the unit, end-to-end and simulated network tests, and restarts a real program as its new version |
 | `bash tools/build.sh dist` | Builds the library and `swarmpatch-cli` for distribution into the `dist` folder |
 | `bash e2e/programs.sh dist` | Updates real Python, PyInstaller, Node.js, C and C# programs; skips the languages that aren't installed |
+| `bash e2e/programs.sh dist packages` | The same, with SwarmPatch installed from the packages for PyPI, npm and NuGet |
 | Actions → *internet* | Tests a server and five users on separate machines over the real internet |
 
 Every push is tested on Windows, Linux and Intel Macs. Every release is also tested on Macs with Apple silicon.
@@ -34,6 +35,8 @@ Every push is tested on Windows, Linux and Intel Macs. Every release is also tes
    are.
 3. Push the commit and run `gh workflow run test.yml`. Started this way, the tests also run on Macs with Apple silicon.
 4. When everything has passed, run `bash tools/release.sh`. It downloads the files that GitHub Actions built and tested, and publishes
-   them on the Releases page.
+   them on the Releases page. OpenUPM takes the Unity package from there by itself.
+5. Run `gh workflow run publish.yml`. It puts the packages from the same test run on PyPI, npm and NuGet. A published version can't be
+   replaced on any of them.
 
 If a job fails with "not acquired by Runner", GitHub had no free machine; choose *Re-run failed jobs* on the Actions page.

@@ -1,7 +1,8 @@
 """SwarmPatch: an updater that you embed in your program.
 
-Put this file and swarmpatch.dll (Linux: libswarmpatch.so, macOS: libswarmpatch.dylib) next to
-your program. Your users don't need to install anything else.
+Install it with `pip install swarmpatch`, or put this file and swarmpatch.dll (Linux:
+libswarmpatch.so, macOS: libswarmpatch.dylib) next to your program. Your users don't need to
+install anything.
 
     import swarmpatch
     swarmpatch.start("my-app", "https://updates.example.com", "PUBLIC_KEY")
@@ -11,7 +12,8 @@ your program. Your users don't need to install anything else.
     if swarmpatch.ready() and swarmpatch.restart():
         sys.exit()                      # is updated and reopened once it has closed
 
-PyInstaller: pyinstaller --add-binary "swarmpatch.dll;." program.py
+PyInstaller packs the library by itself if you used pip. Otherwise:
+pyinstaller --add-binary "swarmpatch.dll;." program.py
 """
 import atexit
 import ctypes
@@ -22,6 +24,7 @@ import sys
 
 _NAME = {"win32": "swarmpatch.dll", "darwin": "libswarmpatch.dylib"}.get(sys.platform, "libswarmpatch.so")
 _lib = None
+_why = "start hasn't been called"
 
 
 def _program_dir():
@@ -31,10 +34,16 @@ def _program_dir():
 
 
 def _load():
+    global _why
+    _why = f"{_NAME} not found"
     for folder in (getattr(sys, "_MEIPASS", None), os.path.dirname(os.path.abspath(__file__)), _program_dir()):
         path = folder and os.path.join(folder, _NAME)
         if path and os.path.exists(path):
-            lib = ctypes.CDLL(path)
+            try:
+                lib = ctypes.CDLL(path)
+            except OSError as e:  # another type of processor, or a system that is too old
+                _why = str(e)
+                continue
             lib.swarmpatch_start.argtypes = [ctypes.c_char_p] * 4
             lib.swarmpatch_set_restart_command.argtypes = [ctypes.c_char_p] * 2
             lib.swarmpatch_status.restype = lib.swarmpatch_notice.restype = ctypes.c_char_p
@@ -60,7 +69,7 @@ def start(app, server, public_key, folder=None):
 
 def status():
     if _lib is None:
-        return {"state": "off", "error": f"{_NAME} not found", "downloaded": 0, "total": 0}
+        return {"state": "off", "error": _why, "downloaded": 0, "total": 0}
     return json.loads(_lib.swarmpatch_status())
 
 

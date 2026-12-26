@@ -1,0 +1,63 @@
+name: publish
+# Puts the version in Cargo.toml on PyPI, npm and NuGet. Start it by hand after tools/release.sh. It needs no keys: the
+# three sites recognize this workflow, because it is entered there as a "trusted publisher".
+on:
+  workflow_dispatch:
+    inputs:
+      pypi: { type: boolean, default: true, description: PyPI }
+      npm: { type: boolean, default: true, description: npm }
+      nuget: { type: boolean, default: true, description: NuGet }
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  # The packages that the test workflow built and tested for the released commit.
+  packages:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/release.sh --packages packages
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - uses: actions/upload-artifact@v7
+        with: { name: packages, path: packages }
+
+  pypi:
+    if: inputs.pypi
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions: { id-token: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: packages, path: packages }
+      - run: mkdir dist && mv packages/*.whl dist/
+      # If a run breaks off halfway, it can simply be started again.
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with: { skip-existing: true }
+
+  npm:
+    if: inputs.npm
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: packages, path: packages }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org", package-manager-cache: false }
+      - run: npm publish ./packages/swarmpatch-*.tgz
+
+  nuget:
+    if: inputs.nuget
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions: { id-token: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: packages, path: packages }
+      - uses: NuGet/login@v1
+        id: login
+        with: { user: lofnyy }
+      - run: dotnet nuget push "packages/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate

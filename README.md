@@ -31,9 +31,18 @@ and passes it on to the others, the way a torrent works. Anyone who can't reach 
 
 ## Quick start
 
-**1. Download SwarmPatch.** Get `swarmpatch-<version>.zip` from [Releases](https://github.com/lofnyy/swarmpatch/releases/latest). It
-contains the library, the language files and `swarmpatch-cli`, the command-line tool for publishing. The tool is only for you; your
-users never need it.
+**1. Install SwarmPatch.**
+
+| Your program | Command |
+|---|---|
+| Python | `pip install swarmpatch` |
+| C# | `dotnet add package SwarmPatch` |
+| Unity | `openupm add com.lofnyy.swarmpatch`, or [without the command line](docs/integration.md#unity) |
+| Node.js, Electron | `npm install swarmpatch` |
+
+For C, C++ and other languages, or if you don't use a package manager, get `swarmpatch-<version>.zip` from
+[Releases](https://github.com/lofnyy/swarmpatch/releases/latest). The zip file also contains `swarmpatch-cli`, the command-line tool
+for publishing; the Python package installs it too. The tool is only for you; your users never need it.
 
 **2. Create your signing key.** You do this once:
 
@@ -44,8 +53,7 @@ swarmpatch-cli keygen
 It prints a public key, which goes into your program's code, and writes `swarmpatch.secret`, the file that signs your updates. Back up
 `swarmpatch.secret` and never share it.
 
-**3. Add SwarmPatch to your program.** Put the library (`swarmpatch.dll`, `libswarmpatch.so` or `libswarmpatch.dylib`) and the file for
-your language next to your program, and start SwarmPatch before anything else. In Python:
+**3. Add SwarmPatch to your program.** Start it before anything else. In Python:
 
 ```python
 import swarmpatch
@@ -79,14 +87,14 @@ No server yet? [Try everything on your own computer](docs/publishing.md#try-it-o
 
 ## Languages
 
-| | File to add | Guide |
-|---|---|---|
-| **Python** 3.10+, PyInstaller | `python/swarmpatch.py` | [Python](docs/integration.md#python) |
-| **C#** (.NET 5+, .NET Framework 4.5+) | `csharp/SwarmPatch.cs` | [C#](docs/integration.md#c) |
-| **Unity** 2021.3+ (Mono, IL2CPP) | `swarmpatch-unity-<version>.tgz`, or install it from [OpenUPM](https://openupm.com/packages/com.lofnyy.swarmpatch/) | [Unity](docs/integration.md#unity) |
-| **Node.js**, Electron | `node/swarmpatch.js` | [Node.js](docs/integration.md#nodejs-and-electron) |
-| **C, C++** | `c/swarmpatch.h` | [C and C++](docs/integration.md#c-and-c) |
-| **Rust** | the `swarmpatch` crate | [Rust](docs/integration.md#rust) |
+| | Package | Without a package manager | Guide |
+|---|---|---|---|
+| **Python** 3.10+, PyInstaller | [PyPI](https://pypi.org/project/swarmpatch/) | `python/swarmpatch.py` | [Python](docs/integration.md#python) |
+| **C#** (.NET 5+, .NET Framework 4.5+) | [NuGet](https://www.nuget.org/packages/SwarmPatch) | `csharp/SwarmPatch.cs` | [C#](docs/integration.md#c) |
+| **Unity** 2021.3+ (Mono, IL2CPP) | [OpenUPM](https://openupm.com/packages/com.lofnyy.swarmpatch/) | `swarmpatch-unity-<version>.tgz` | [Unity](docs/integration.md#unity) |
+| **Node.js**, Electron | [npm](https://www.npmjs.com/package/swarmpatch) | `node/swarmpatch.js` | [Node.js](docs/integration.md#nodejs-and-electron) |
+| **C, C++** | | `c/swarmpatch.h` | [C and C++](docs/integration.md#c-and-c) |
+| **Rust** | | the `swarmpatch` crate | [Rust](docs/integration.md#rust) |
 
 ## How it works
 
@@ -112,11 +120,11 @@ lists [what is stored where](docs/how-it-works.md#privacy).
 | Python, PyInstaller, Node.js, C, C# | ✅ | ✅ | ✅ | ✅ |
 | Rust | ✅ | ✅ | ✅ | ✅ |
 | Unity 6 (IL2CPP) | ✅ | | | |
-| Electron | | | | |
+| Electron | ✅ | | | |
 
 GitHub Actions tests the first two rows on every change, and on Apple silicon for every release: real programs start, update
-themselves and come back as the new version. Unity was tested by hand. An empty cell means that the code is there but hasn't been
-tested yet.
+themselves and come back as the new version. Unity and Electron were tested by hand. An empty cell means that the code is there but
+hasn't been tested yet.
 
 **Over the real internet:** five separate GitHub machines (Linux and Windows) receive a 40 MB update. If all of them can connect to
 each other, everyone has it within 10 seconds, and the server sends the file only once. Some of these machines are on a network that

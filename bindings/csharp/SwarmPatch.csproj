@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The package for nuget.org; tools/package.sh builds it. $(Files) is the folder with the libraries. -->
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net45</TargetFrameworks>
+    <!-- Not "SwarmPatch": Windows couldn't tell SwarmPatch.dll from the library, swarmpatch.dll. -->
+    <AssemblyName>SwarmPatch.Managed</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+    <PackageId>SwarmPatch</PackageId>
+    <Authors>lofnyy</Authors>
+    <Copyright>© lofnyy</Copyright>
+    <Description>Peer-to-peer updater that you embed in your program: users pass new versions on to each other, like a torrent, with your own server as the fallback. Your users don't install anything.</Description>
+    <PackageTags>auto-update updater self-update p2p peer-to-peer desktop winforms wpf</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/lofnyy/swarmpatch</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/lofnyy/swarmpatch/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <RepositoryUrl>https://github.com/lofnyy/swarmpatch</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md;$(Files)/LICENSES.txt" Pack="true" PackagePath="/" />
+    <None Include="SwarmPatch.targets" Pack="true" PackagePath="build/net45" />
+    <None Include="$(Files)/windows-x64/*.dll" Pack="true" PackagePath="runtimes/win-x64/native" />
+    <None Include="$(Files)/linux-x64/*.so" Pack="true" PackagePath="runtimes/linux-x64/native" />
+    <None Include="$(Files)/macos/*.dylib" Pack="true" PackagePath="runtimes/osx/native" />
+  </ItemGroup>
+</Project>

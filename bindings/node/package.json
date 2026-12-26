@@ -1,0 +1,15 @@
+{
+  "name": "swarmpatch",
+  "version": "0.0.0",
+  "description": "Peer-to-peer updater that you embed in your program: users pass new versions on to each other, like a torrent",
+  "keywords": ["auto-update", "updater", "self-update", "p2p", "peer-to-peer", "electron", "desktop"],
+  "homepage": "https://github.com/lofnyy/swarmpatch",
+  "bugs": "https://github.com/lofnyy/swarmpatch/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/lofnyy/swarmpatch.git", "directory": "bindings/node" },
+  "license": "MIT",
+  "author": "lofnyy",
+  "main": "swarmpatch.js",
+  "types": "swarmpatch.d.ts",
+  "files": ["swarmpatch.js", "swarmpatch.d.ts", "swarmpatch.dll", "libswarmpatch.so", "libswarmpatch.dylib", "LICENSES.txt"],
+  "engines": { "node": ">=18" }
+}

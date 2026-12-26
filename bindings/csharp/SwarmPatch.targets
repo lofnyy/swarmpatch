@@ -1,0 +1,10 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- .NET Framework: copies the library to the output folder. Newer projects whose platform is x64 do this by themselves. -->
+  <ItemGroup Condition="'$(UsingMicrosoftNETSdk)' != 'true' or '$(PlatformTarget)' != 'x64'">
+    <None Include="$(MSBuildThisFileDirectory)..\..\runtimes\win-x64\native\swarmpatch.dll">
+      <Link>swarmpatch.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
+</Project>

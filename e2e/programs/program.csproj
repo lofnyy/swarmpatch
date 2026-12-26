@@ -4,4 +4,11 @@
     <AssemblyName>program</AssemblyName>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+  <!-- A folder with the NuGet package: used instead of SwarmPatch.cs. -->
+  <ItemGroup Condition="'$(SwarmPatchPackages)' != ''">
+    <PackageReference Include="SwarmPatch" Version="*" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(SwarmPatchPackages)' != ''">
+    <RestoreAdditionalProjectSources>$(SwarmPatchPackages)</RestoreAdditionalProjectSources>
+  </PropertyGroup>
 </Project>
