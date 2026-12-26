@@ -83,7 +83,7 @@ No server yet? [Try everything on your own computer](docs/publishing.md#try-it-o
 |---|---|---|
 | **Python** 3.10+, PyInstaller | `python/swarmpatch.py` | [Python](docs/integration.md#python) |
 | **C#** (.NET 5+, .NET Framework 4.5+) | `csharp/SwarmPatch.cs` | [C#](docs/integration.md#c) |
-| **Unity** 2021.3+ (Mono, IL2CPP) | `swarmpatch-unity-<version>.tgz` | [Unity](docs/integration.md#unity) |
+| **Unity** 2021.3+ (Mono, IL2CPP) | `swarmpatch-unity-<version>.tgz`, or install it from [OpenUPM](https://openupm.com/packages/com.lofnyy.swarmpatch/) | [Unity](docs/integration.md#unity) |
 | **Node.js**, Electron | `node/swarmpatch.js` | [Node.js](docs/integration.md#nodejs-and-electron) |
 | **C, C++** | `c/swarmpatch.h` | [C and C++](docs/integration.md#c-and-c) |
 | **Rust** | the `swarmpatch` crate | [Rust](docs/integration.md#rust) |

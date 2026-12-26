@@ -100,11 +100,19 @@ the platform target to `x64`.
 
 ## Unity
 
-1. Download `swarmpatch-unity-<version>.tgz` from the [Releases](https://github.com/lofnyy/swarmpatch/releases/latest) page.
-2. Add it with *Window → Package Manager → + → Install package from tarball*.
-3. Add the **SwarmPatch Updater** component to an object in your first scene and fill in its three fields: *App Name*, *Server* and
+1. Add the package from [OpenUPM](https://openupm.com/packages/com.lofnyy.swarmpatch/). With its
+   [command-line tool](https://openupm.com/docs/getting-started-cli.html), run this in your project's folder:
+
+   ```
+   openupm add com.lofnyy.swarmpatch
+   ```
+
+   Without the tool, download `swarmpatch-unity-<version>.tgz` from the
+   [Releases](https://github.com/lofnyy/swarmpatch/releases/latest) page and add it with *Window → Package Manager → + → Install
+   package from tarball*.
+2. Add the **SwarmPatch Updater** component to an object in your first scene and fill in its three fields: *App Name*, *Server* and
    *Public Key*.
-4. Show the sharing notice and the progress:
+3. Show the sharing notice and the progress:
 
 ```csharp
 var updater = GetComponent<SwarmPatchUpdater>();
