@@ -58,7 +58,7 @@ impl Queue {
 type Packet = Reverse<(Instant, u64, SocketAddr, SocketAddr, Vec<u8>, Option<usize>, IpAddr)>;
 
 #[derive(Default)]
-struct World { hosts: Vec<Host>, road: BinaryHeap<Packet>, n: u64 }
+struct World { hosts: Vec<Host>, road: BinaryHeap<Packet>, n: u64, late: Duration }
 
 struct Sim { w: Mutex<World>, stop: AtomicBool, no_stun: AtomicBool }
 
@@ -117,7 +117,8 @@ impl Sim {
         let mut w = self.w.lock().unwrap();
         let w = &mut *w;
         while w.road.peek().is_some_and(|p| p.0 .0 <= Instant::now()) {
-            let Reverse((_, _, from, to, data, passed, home)) = w.road.pop().unwrap();
+            let Reverse((at, _, from, to, data, passed, home)) = w.road.pop().unwrap();
+            w.late = w.late.max(at.elapsed());
             if let Some(me) = passed { let _ = w.hosts[me].inbox.send((data, from)); continue }
             if [STUN, LAN_STUN].iter().any(|s| to == s.parse().unwrap()) {
                 if let Some(a) = stun::answer(&data, from).filter(|_| !self.no_stun.load(Relaxed)) {
@@ -241,6 +242,22 @@ fn check(f: &Files, n: u8) {
     assert_eq!(Sha::of_file(&p).unwrap(), f.m.files[0].sha256);
 }
 
+/// For tests that measure speed. The simulation runs in real time: if the computer is too busy, packets arrive late and the
+/// line looks slower than it is. A measurement that was spoiled like that is repeated, at most twice.
+#[track_caller]
+fn measure(test: impl Fn(&Arc<Sim>) -> Result<(), String>) {
+    for again in [true, true, false] {
+        let sim = Sim::new();
+        let Err(e) = test(&sim) else { return };
+        let late = sim.w.lock().unwrap().late.as_millis();
+        sim.stop.store(true, Relaxed);
+        assert!(again && late > 5, "{e} (packets arrived up to {late} ms late)");
+        println!("{e}; measuring again, because packets arrived up to {late} ms late");
+    }
+}
+
+fn expect(ok: bool, or: String) -> Result<(), String> { if ok { Ok(()) } else { Err(or) } }
+
 #[test]
 fn connects_through_two_home_routers() {
     let (sim, f) = (Sim::new(), files(8 << 20));
@@ -288,8 +305,8 @@ fn unreachable_peer_is_noticed_quickly() {
 
 /// A distant country, on a line with losses and reordering.
 #[test]
-fn distant_line_with_losses() {
-    let (sim, f) = (Sim::new(), files(24 << 20));
+fn distant_line_with_losses() { measure(|sim| {
+    let f = files(24 << 20);
     let line = Line { delay_ms: 50, jitter_ms: 4, loss: 0.01, mbit: 50.0, ..HOME };
     let up = seed(&sim, 1, line, &f);
     let (down, job) = leech(&sim, 2, line, &f);
@@ -297,16 +314,16 @@ fn distant_line_with_losses() {
     let t = wait(&job, 50);
     let mbit = 24.0 * 8.4 / t;
     println!("distant line with losses (50 Mbit/s, 100 ms, 1% loss): {mbit:.0} Mbit/s");
+    check(&f, 2);
     // A control that takes loss for congestion (like TCP Reno) is stuck at 1-2 Mbit/s on this line. The
     // simulation runs in real time, so the machine matters too: 33-38 on a desktop, down to 21 on GitHub.
-    assert!(mbit > 12.0, "too slow: {mbit:.0}");
-    check(&f, 2);
-}
+    expect(mbit > 12.0, format!("too slow: {mbit:.0}"))
+}) }
 
 /// The uploader's line is narrow and its buffer large: an update must not fill the line and add lag to a game.
 #[test]
-fn does_not_clog_the_line() {
-    let (sim, f) = (Sim::new(), files(20 << 20));
+fn does_not_clog_the_line() { measure(|sim| {
+    let f = files(20 << 20);
     let line = Line { mbit: 20.0, buffer_ms: 1000, delay_ms: 15, ..HOME };
     let up = seed(&sim, 1, line, &f);
     let (down, job) = leech(&sim, 2, line, &f);
@@ -314,15 +331,15 @@ fn does_not_clog_the_line() {
     let t = wait(&job, 40);
     let (mbit, queue) = (20.0 * 8.4 / t, sim.queue(up.me)[0].0);
     println!("20 Mbit/s line: {mbit:.1} Mbit/s, average added delay {queue:.0} ms (1000 ms buffer)");
-    assert!(mbit > 13.0, "doesn't use the line: {mbit:.1}");
-    assert!(queue < 100.0, "clogs the line: {queue:.0} ms");
-}
+    expect(mbit > 13.0, format!("doesn't use the line: {mbit:.1}"))?;
+    expect(queue < 100.0, format!("clogs the line: {queue:.0} ms"))
+}) }
 
 /// Six people start downloading from the same person, one after another. A newcomer must not mistake the
 /// full line for an empty one and add even more delay, and they should share the line about equally.
 #[test]
-fn does_not_clog_in_a_crowd() {
-    let (sim, f) = (Sim::new(), files(40 << 20));
+fn does_not_clog_in_a_crowd() { measure(|sim| {
+    let f = files(40 << 20);
     let line = Line { mbit: 40.0, buffer_ms: 2000, delay_ms: 15, ..HOME };
     let up = seed(&sim, 1, line, &f);
     let mut all = vec![];
@@ -338,15 +355,15 @@ fn does_not_clog_in_a_crowd() {
     let got: Vec<f64> = all.iter().zip(before).map(|((_, j), b)| (j.stats().done - b) as f64 * 8.0 / 5e6).collect();
     let queue = sim.queue(up.me)[0].0;
     println!("6 downloading on a 40 Mbit/s line: {got:.1?} Mbit/s, added delay {queue:.0} ms");
-    assert!(queue < 80.0, "clogs the line: {queue:.0} ms");
-    assert!(got.iter().sum::<f64>() > 28.0, "doesn't use the line");
-    assert!(got.iter().all(|g| *g > 3.0), "not shared equally");
-}
+    expect(queue < 80.0, format!("clogs the line: {queue:.0} ms"))?;
+    expect(got.iter().sum::<f64>() > 28.0, format!("doesn't use the line: {got:.1?}"))?;
+    expect(got.iter().all(|g| *g > 3.0), format!("not shared equally: {got:.1?}"))
+}) }
 
 /// From eight fast sources to someone with a narrow download line: this time it must not clog its own line.
 #[test]
-fn narrow_download_line() {
-    let (sim, f) = (Sim::new(), files(48 << 20));
+fn narrow_download_line() { measure(|sim| {
+    let f = files(48 << 20);
     let ups: Vec<Peer> = (2..10).map(|n| seed(&sim, n, HOME, &f)).collect();
     let (down, job) = leech(&sim, 1, Line { down: 30.0, buffer_ms: 1500, ..HOME }, &f);
     for u in &ups { introduce(&down, u); std::thread::sleep(Duration::from_millis(100)); }
@@ -355,14 +372,14 @@ fn narrow_download_line() {
     std::thread::sleep(Duration::from_secs(6));
     let ((queue, _), mbit) = (sim.queue(down.me)[1], (job.stats().done - before) as f64 * 8.0 / 6e6);
     println!("8 sources, 30 Mbit/s download: {mbit:.1} Mbit/s, added delay {first:.0} ms at first, then {queue:.0} ms");
-    assert!(queue < 130.0, "clogs the download line: {queue:.0} ms");
-    assert!(mbit > 20.0, "doesn't use the line: {mbit:.1}");
-}
+    expect(queue < 130.0, format!("clogs the download line: {queue:.0} ms"))?;
+    expect(mbit > 20.0, format!("doesn't use the line: {mbit:.1}"))
+}) }
 
 /// With a very small buffer, packets are dropped before any delay builds up; it must notice that and slow down.
 #[test]
-fn line_with_a_small_buffer() {
-    let (sim, f) = (Sim::new(), files(40 << 20));
+fn line_with_a_small_buffer() { measure(|sim| {
+    let f = files(40 << 20);
     let up = seed(&sim, 1, Line { mbit: 30.0, buffer_ms: 12, delay_ms: 15, ..HOME }, &f);
     let all: Vec<_> = (2..5).map(|n| { let l = leech(&sim, n, HOME, &f); introduce(&l.0, &up); l }).collect();
     std::thread::sleep(Duration::from_secs(4));
@@ -371,9 +388,9 @@ fn line_with_a_small_buffer() {
     let mbit = (all.iter().map(|l| l.1.stats().done).sum::<u64>() - before) as f64 * 8.0 / 6e6;
     let lost = sim.queue(up.me)[0].1;
     println!("30 Mbit/s line with a 12 ms buffer: {mbit:.1} Mbit/s, dropped packets {first:.1}% at first, then {lost:.1}%");
-    assert!(lost < 4.0, "drops too many packets: {lost:.1}%");
-    assert!(mbit > 15.0, "doesn't use the line: {mbit:.1}");
-}
+    expect(lost < 4.0, format!("drops too many packets: {lost:.1}%"))?;
+    expect(mbit > 15.0, format!("doesn't use the line: {mbit:.1}"))
+}) }
 
 /// One of the sources disappears; the others complete the download. Downloaders also give to each other.
 #[test]
