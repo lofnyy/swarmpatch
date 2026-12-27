@@ -1,11 +1,12 @@
 name: publish
-# Puts the version in Cargo.toml on PyPI, npm and NuGet. Start it by hand after tools/release.sh. It needs no keys: the
-# three sites recognize this workflow, because it is entered there as a "trusted publisher".
+# Puts the version in Cargo.toml on PyPI and NuGet. Start it by hand after tools/release.sh. It needs no keys: the sites
+# recognize this workflow, because it is entered there as a "trusted publisher". npm is switched off: the package isn't
+# there yet, and npm only accepts a trusted publisher for a package that exists.
 on:
   workflow_dispatch:
     inputs:
       pypi: { type: boolean, default: true, description: PyPI }
-      npm: { type: boolean, default: true, description: npm }
+      npm: { type: boolean, default: false, description: npm }
       nuget: { type: boolean, default: true, description: NuGet }
 permissions:
   contents: read

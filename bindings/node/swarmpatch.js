@@ -1,18 +1,17 @@
 // SwarmPatch: an updater that you embed in your program (Node.js and Electron's main process).
 //
-// Install it with `npm install swarmpatch`, or add this file and swarmpatch.dll (Linux:
-// libswarmpatch.so, macOS: libswarmpatch.dylib) to your program. There is no build step.
+// Add this file and swarmpatch.dll (Linux: libswarmpatch.so, macOS: libswarmpatch.dylib) to your
+// program. There is no build step.
 //
-//     const swarmpatch = require('swarmpatch');   // without npm: require('./swarmpatch')
+//     const swarmpatch = require('./swarmpatch');
 //     swarmpatch.start('my-app', 'https://updates.example.com', 'PUBLIC_KEY');
 //     const text = swarmpatch.notice();     // returned once; show it to the user
 //     swarmpatch.setSharing(false);         // the sharing switch in your settings
 //     swarmpatch.status();                  // { state: 'downloading', downloaded, total, ... }
 //     if (swarmpatch.ready() && swarmpatch.restart()) app.quit();   // is updated and reopened
 //
-// Electron: the library can't be loaded from inside an .asar archive. electron-builder keeps it out by itself
-// if you use npm (otherwise: "extraResources": ["swarmpatch.dll"]); Electron Forge needs
-// asar: { unpack: '*.{dll,so,dylib}' }.
+// Electron: the library can't be loaded from inside an .asar archive. electron-builder needs
+// "extraResources": ["swarmpatch.dll"]; Electron Forge needs asar: { unpack: '*.{dll,so,dylib}' }.
 'use strict';
 const fs = require('fs');
 const path = require('path');

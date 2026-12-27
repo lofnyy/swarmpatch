@@ -6,7 +6,7 @@ You can now install SwarmPatch with a single command. The network protocol hasn'
 
 ### Added
 
-- **Packages** for Python (`pip install swarmpatch`), C# (`dotnet add package SwarmPatch`) and Unity (`openupm add com.lofnyy.swarmpatch`). They contain the same libraries as the zip file. A package for npm follows.
+- **Packages** for Python (`pip install swarmpatch`), C# (`dotnet add package SwarmPatch`) and Unity (`openupm add com.lofnyy.swarmpatch`). They contain the same libraries as the zip file.
 - **PyInstaller packs the library by itself** if you installed SwarmPatch with pip; you no longer need `--add-binary`.
 - **The Python package installs `swarmpatch-cli`** as well.
 - **Electron has been tested** on Windows, with programs packed into an `.asar` archive.

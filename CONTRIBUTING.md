@@ -36,7 +36,7 @@ Every push is tested on Windows, Linux and Intel Macs. Every release is also tes
 3. Push the commit and run `gh workflow run test.yml`. Started this way, the tests also run on Macs with Apple silicon.
 4. When everything has passed, run `bash tools/release.sh`. It downloads the files that GitHub Actions built and tested, and publishes
    them on the Releases page. OpenUPM takes the Unity package from there by itself.
-5. Run `gh workflow run publish.yml`. It puts the packages from the same test run on PyPI, npm and NuGet. A published version can't be
-   replaced on any of them.
+5. Run `gh workflow run publish.yml`. It puts the packages from the same test run on PyPI and NuGet. A published version can't be
+   replaced there. The npm package is built and tested as well, but it isn't published for now.
 
 If a job fails with "not acquired by Runner", GitHub had no free machine; choose *Re-run failed jobs* on the Actions page.
