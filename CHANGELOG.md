@@ -2,14 +2,13 @@
 
 ## 0.3.1 (27 December 2026)
 
-This version prepares the packages for PyPI, npm and NuGet. The network protocol hasn't changed; programs with 0.3.0 and 0.3.1 share updates with each other.
+You can now install SwarmPatch with a single command. The network protocol hasn't changed; programs with 0.3.0 and 0.3.1 share updates with each other.
 
 ### Added
 
-- **Packages** for Python, Node.js, C# and Unity. They contain the same libraries as the zip file. The Unity package is on OpenUPM (`openupm add com.lofnyy.swarmpatch`); the others follow shortly on PyPI, npm and NuGet.
+- **Packages** for Python (`pip install swarmpatch`), C# (`dotnet add package SwarmPatch`) and Unity (`openupm add com.lofnyy.swarmpatch`). They contain the same libraries as the zip file. A package for npm follows.
 - **PyInstaller packs the library by itself** if you installed SwarmPatch with pip; you no longer need `--add-binary`.
 - **The Python package installs `swarmpatch-cli`** as well.
-- **Type definitions** for TypeScript, in the npm package.
 - **Electron has been tested** on Windows, with programs packed into an `.asar` archive.
 
 ### Fixed
